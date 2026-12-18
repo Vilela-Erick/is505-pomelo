@@ -29,3 +29,37 @@ jobs:
 
       - name: Compilar aplicación
         run: npm run build
+
+  deploy:
+    name: Despliegue en Vercel
+    needs: ci
+    if: github.event_name == 'push' && github.ref == 'refs/heads/examen'
+    runs-on: ubuntu-latest
+
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+
+    steps:
+      - name: Obtener código
+        uses: actions/checkout@v6
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+
+      - name: Instalar Vercel CLI
+        run: npm install --global vercel@69.5.1
+
+      - name: Obtener configuración de Vercel
+        run: vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+
+      - name: Construir versión de producción
+        run: vercel build --prod --token="$VERCEL_TOKEN"
+
+      - name: Publicar en producción
+        run: |
+          vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN"
+          echo "Commit publicado: ${GITHUB_SHA:0:7}"
